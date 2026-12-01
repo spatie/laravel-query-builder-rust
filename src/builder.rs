@@ -135,6 +135,14 @@ impl<M: 'static> QueryBuilder<M> {
             self.includes.iter().map(|i| i.name.as_str()),
             self.config.disable_invalid_include_query_exception,
         )?;
+        if fields.values().flatten().all(String::is_empty)
+            && self
+                .request
+                .data()
+                .contains_key(&self.config.parameters.fields)
+        {
+            return Err(Error::EmptyFieldSelection);
+        }
         let fields: Vec<String> = fields
             .into_iter()
             .flat_map(|(table, fields)| {

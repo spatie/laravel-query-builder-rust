@@ -351,6 +351,62 @@ async fn sparse_table_results_use_native_from_row_and_paginator() {
         .await;
 }
 
+#[laravel::test(app = common::app)]
+async fn empty_or_malformed_field_requests_fail_before_callbacks() {
+    let config = Config {
+        parameters: Parameters {
+            fields: "columns".into(),
+            ..Parameters::default()
+        },
+        ..Config::default()
+    };
+    for fields in [
+        json!({"users":{"id":1}}),
+        json!([["id"]]),
+        json!([]),
+        json!(""),
+        Value::Null,
+    ] {
+        let request =
+            QueryBuilderRequest::new(json!({"columns":fields,"filter":{"check":"yes"}})).unwrap();
+        let result = QueryBuilder::new(db::table("users"), request)
+            .config(config.clone())
+            .allowed_fields(["users.id"])
+            .allowed_filters([AllowedFilter::callback("check", |_, _| {
+                panic!("must validate fields first")
+            })])
+            .build();
+        assert!(matches!(result, Err(Error::EmptyFieldSelection)));
+    }
+    for query in [
+        "columns[users][id]=1",
+        "columns[]=",
+        "columns=,",
+        "columns[users][]=",
+    ] {
+        let request = QueryBuilderRequest::from_query(query).unwrap();
+        assert!(matches!(
+            QueryBuilder::new(db::table("users"), request)
+                .config(config.clone())
+                .allowed_fields(["users.id"])
+                .build(),
+            Err(Error::EmptyFieldSelection)
+        ));
+    }
+    let rows: Vec<(i64, String)> = QueryBuilder::new(
+        db::table("users").select(["id", "name"]),
+        QueryBuilderRequest::default(),
+    )
+    .config(config)
+    .allowed_fields(["id"])
+    .build()
+    .unwrap()
+    .get()
+    .await
+    .unwrap();
+    assert_eq!(rows.len(), 5);
+}
+
 #[tokio::test]
 async fn ignored_unknown_names_do_not_grant_access_or_lose_valid_filters() {
     app()

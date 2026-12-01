@@ -30,6 +30,9 @@ pub enum Error {
     /// An array index exceeded the maximum of 10,000.
     #[error("parameter array index exceeds 10000")]
     ArrayIndexTooLarge,
+    /// The request supplied a sparse field selection without any usable field names.
+    #[error("the fields parameter must contain at least one field name")]
+    EmptyFieldSelection,
     /// Page sizes or numbers were zero, or their offset overflowed.
     #[error("page and per_page must be positive and their offset must fit u64")]
     InvalidPagination,

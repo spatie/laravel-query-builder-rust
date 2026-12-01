@@ -26,6 +26,7 @@ let users: Vec<(i64, String)> = QueryBuilder::new(db::table("users"), request)
 - `fields[users]=id,name` requires the exact allowlist `users.id`, `users.name`.
 - Unqualified `fields=id,name` requires `id`, `name`.
 - The `FromRow` type must match the requested projection and order. For variable field sets, use an application response mapping.
+- An explicitly supplied field selection must contain at least one usable name. Empty lists and malformed selections such as `fields[users][id]=1` return `Error::EmptyFieldSelection` before callbacks run.
 - `allowed_fields` alone does not redact the subject's default projection when the request omits `fields`.
 
 - Sparse included model fields are not supported. Map fully loaded models into an application response type to reduce JSON output rather than SQL columns.
