@@ -51,6 +51,25 @@ fn invalid_filter_values_return_typed_errors() {
     assert!(matches!(result, Err(Error::InvalidDynamicOperator)));
 }
 
+#[laravel::test(app = common::app)]
+async fn nullable_filters_only_match_explicit_nulls() {
+    let filter = || AllowedFilter::exact("nickname").nullable();
+    let users = query("filter[nickname][1]=JJ")
+        .allowed_filters([filter()])
+        .get()
+        .await
+        .unwrap();
+    assert_eq!(ids(&users), [2]);
+
+    let request = QueryBuilderRequest::new(json!({"filter":{"nickname":[null,"JJ"]}})).unwrap();
+    let users = QueryBuilder::new(User::query().order_by(User::id.asc()), request)
+        .allowed_filters([filter()])
+        .get()
+        .await
+        .unwrap();
+    assert_eq!(ids(&users), [1, 2, 4, 5]);
+}
+
 // Cases adapted from FilterTest.php at spatie/laravel-query-builder@3070dfc.
 #[laravel::test(app = common::app)]
 async fn callbacks_preserve_list_shape_and_remove_ignored_values_recursively() {
