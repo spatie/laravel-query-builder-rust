@@ -45,7 +45,7 @@ assert!(matches!(request, Err(Error::UnclosedParameter)));
 ```
 
 - `ExpectedRequestObject` rejects non-object JSON input.
-- `MalformedParameter`, `UnclosedParameter`, `ParameterNestingTooDeep`, `InvalidArrayIndex` and `ArrayIndexTooLarge` describe URL parsing failures. Nesting is limited to 32 path components and array indexes to 10,000.
+- `MalformedParameter`, `UnclosedParameter`, `ParameterNestingTooDeep`, `InvalidArrayIndex` and `ArrayIndexTooLarge` describe URL parsing failures. Nesting is limited to 32 path components and array indexes to 10,000. Top-level keys such as `0` are parameter names. Numeric components inside brackets are array indexes.
 - `NotAllowed` contains the category and sorted, deduplicated unknown and allowed names.
 - `ExpectedScalar`, `ExpectedText`, `InvalidDynamicOperator` and `OrderedNullComparison` describe built-in filter failures.
 - `InvalidPagination` rejects zero values and overflowing offsets.
