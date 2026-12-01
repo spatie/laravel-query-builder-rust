@@ -196,7 +196,7 @@ impl<M: 'static> AllowedFilter<M> {
             value => vec![value],
         };
         if is_list && matches!(self.kind, Kind::Text(_)) {
-            values.retain(|value| scalar(value).is_some_and(|text| !text.is_empty()));
+            values.retain(|value| text_value(value).is_some_and(|text| !text.is_empty()));
         }
         if values.is_empty() {
             return Ok(query);
@@ -206,7 +206,7 @@ impl<M: 'static> AllowedFilter<M> {
             conditions.push(match &self.kind {
                 Kind::Exact => col(&self.internal).eq(value::expression(value)?),
                 Kind::Text(condition) => {
-                    let text = scalar(&value).ok_or(Error::ExpectedText)?;
+                    let text = text_value(&value).ok_or(Error::ExpectedText)?;
                     condition(&text)
                 }
                 Kind::Operator(operator, _) => operator.condition(&self.internal, value)?,
@@ -220,5 +220,14 @@ impl<M: 'static> AllowedFilter<M> {
                 db::any(conditions)
             }),
         )
+    }
+}
+
+/// Request filters normalize boolean-looking strings before dispatch.
+fn text_value(value: &Value) -> Option<std::borrow::Cow<'_, str>> {
+    match value {
+        Value::Bool(true) => Some("true".into()),
+        Value::Bool(false) => Some("false".into()),
+        value => scalar(value),
     }
 }

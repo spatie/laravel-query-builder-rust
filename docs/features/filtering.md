@@ -40,7 +40,7 @@ let users = QueryBuilder::new(User::query(), request)
 
 - `.nullable()` converts empty strings into null values; otherwise explicit null values are ignored. `.default(null)` also enables nullable behavior.
 - Exact and equality/inequality operator filters turn null values into SQL null comparisons. Ordered null comparisons return `Error::OrderedNullComparison`.
-- Text filters require non-null scalar values; use a callback for nullable text behavior. Text lists skip empty and malformed members rather than broadening the search.
+- Text filters require non-null scalar values; use a callback for nullable text behavior. Text filters search for the literal words `true` and `false` when a request contains those values. Text lists skip empty and malformed members rather than broadening the search.
 - Filter lists split on commas unless configuration or `.delimiter(...)` changes it. Boolean strings are normalized after splitting too, so `filter[active]=true,false` matches either boolean value.
 
 ## Custom filters, scopes and groups

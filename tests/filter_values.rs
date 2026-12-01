@@ -132,6 +132,31 @@ async fn text_lists_skip_empty_and_malformed_members_without_losing_valid_siblin
 }
 
 #[laravel::test(app = common::app)]
+async fn text_filters_match_boolean_words_literally() {
+    laravel::model::create!(User {
+        name: "false and true",
+        score: 0,
+        active: true,
+        nickname: None::<String>,
+    })
+    .await
+    .unwrap();
+    for (value, filter) in [
+        ("false", AllowedFilter::partial("name", User::name)),
+        ("false", AllowedFilter::begins_with("name", User::name)),
+        ("true", AllowedFilter::ends_with("name", User::name)),
+        ("missing,false", AllowedFilter::partial("name", User::name)),
+    ] {
+        let users = query(&format!("filter[name]={value}"))
+            .allowed_filters([filter])
+            .get()
+            .await
+            .unwrap();
+        assert_eq!(ids(&users), [6]);
+    }
+}
+
+#[laravel::test(app = common::app)]
 async fn grouped_search_preserves_and_or_boundaries_and_application_constraints() {
     // FiltersGroupTest.php: broadcast one value, OR within each group, AND between groups.
     laravel::model::create!(User {
