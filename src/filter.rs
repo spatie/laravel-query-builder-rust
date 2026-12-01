@@ -3,7 +3,7 @@ use laravel::{
     db::{self, Condition},
     model::Column,
 };
-use std::{fmt, sync::Arc};
+use std::{any::type_name, fmt, str::FromStr, sync::Arc};
 
 mod operator;
 mod value;
@@ -27,7 +27,8 @@ pub struct AllowedFilter<M = ()> {
     pub(crate) name: String,
     internal: String,
     kind: Kind<M>,
-    pub(crate) default: Option<Value>,
+    default: Option<Value>,
+    parse_string: Option<value::ParseString>,
     ignored: Vec<Value>,
     nullable: bool,
     delimiter: Option<String>,
@@ -56,6 +57,7 @@ impl<M> Clone for AllowedFilter<M> {
                 Kind::Custom(callback) => Kind::Custom(Arc::clone(callback)),
             },
             default: self.default.clone(),
+            parse_string: self.parse_string,
             ignored: self.ignored.clone(),
             nullable: self.nullable,
             delimiter: self.delimiter.clone(),
@@ -71,6 +73,7 @@ impl<M: 'static> AllowedFilter<M> {
             name,
             kind,
             default: None,
+            parse_string: None,
             ignored: vec![],
             nullable: false,
             delimiter: None,
@@ -129,6 +132,21 @@ impl<M: 'static> AllowedFilter<M> {
         self
     }
 
+    /// Parse string operands of exact and operator filters into the SQL binding type `T`.
+    ///
+    /// For example, use `.parse_strings_as::<i64>()` on an integer ID. Parsing
+    /// applies to each list member after splitting and removing any operator prefix.
+    pub fn parse_strings_as<T: FromStr + Into<db::Value<'static>>>(mut self) -> Self {
+        if matches!(self.kind, Kind::Exact | Kind::Operator(_, _)) {
+            self.parse_string = Some(|text| {
+                text.parse::<T>()
+                    .map(|parsed| db::expr(parsed.into()))
+                    .map_err(|_| Error::InvalidFilterOperand(type_name::<T>()))
+            });
+        }
+        self
+    }
+
     /// Apply this value only when the filter is absent. Null enables nullability.
     pub fn default(mut self, value: impl Into<Value>) -> Self {
         let value = value.into();
@@ -172,9 +190,16 @@ impl<M: 'static> AllowedFilter<M> {
     pub(crate) fn apply(
         &self,
         query: Builder<M>,
-        value: &Value,
+        requested: Option<&Value>,
         config: &Config,
     ) -> Result<Builder<M>> {
+        let value = match (requested, &self.default) {
+            (Some(value), _) if self.parse_string.is_none() => {
+                crate::request::booleans(value.clone())
+            }
+            (Some(value), _) | (None, Some(value)) => value.clone(),
+            (None, None) => return Ok(query),
+        };
         let delimiter =
             self.delimiter
                 .as_deref()
@@ -183,8 +208,13 @@ impl<M: 'static> AllowedFilter<M> {
                 } else {
                     ""
                 });
-        let Some(value) = value::resolve(value.clone(), delimiter, &self.ignored, self.nullable)
-        else {
+        let Some(value) = value::resolve(
+            value,
+            delimiter,
+            &self.ignored,
+            self.nullable,
+            self.parse_string.is_some(),
+        ) else {
             return Ok(query);
         };
         if let Kind::Custom(callback) = &self.kind {
@@ -204,12 +234,14 @@ impl<M: 'static> AllowedFilter<M> {
         let mut conditions = vec![];
         for value in values {
             conditions.push(match &self.kind {
-                Kind::Exact => col(&self.internal).eq(value::expression(value)?),
+                Kind::Exact => col(&self.internal).eq(value::expression(value, self.parse_string)?),
                 Kind::Text(condition) => {
                     let text = scalar(&value).ok_or(Error::ExpectedText)?;
                     condition(&text)
                 }
-                Kind::Operator(operator, _) => operator.condition(&self.internal, value)?,
+                Kind::Operator(operator, _) => {
+                    operator.condition(&self.internal, value, self.parse_string)?
+                }
                 Kind::Custom(_) => unreachable!(),
             });
         }

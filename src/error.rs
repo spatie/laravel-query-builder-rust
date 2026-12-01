@@ -33,6 +33,9 @@ pub enum Error {
     /// Page sizes or numbers were zero, or their offset overflowed.
     #[error("page and per_page must be positive and their offset must fit u64")]
     InvalidPagination,
+    /// A string operand could not be parsed into the configured SQL binding type.
+    #[error("invalid filter operand: expected {0}")]
+    InvalidFilterOperand(&'static str),
     /// A built-in filter received an object or a nested list.
     #[error("expected a scalar filter value")]
     ExpectedScalar,

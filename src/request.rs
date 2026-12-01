@@ -73,24 +73,18 @@ impl QueryBuilderRequest {
 
     /// Read filters, recursively converting `"true"` and `"false"` to booleans.
     pub fn filters(&self, config: &Config) -> Map<String, Value> {
-        let value = config
-            .parameters
-            .filter
-            .as_ref()
-            .and_then(|name| self.data.get(name));
-        let object = if config.parameters.filter.is_none() {
-            Some(&self.data)
-        } else {
-            value.and_then(Value::as_object)
-        };
-        object
-            .map(|object| {
-                object
-                    .iter()
-                    .map(|(key, value)| (key.clone(), booleans(value.clone())))
-                    .collect()
-            })
-            .unwrap_or_default()
+        self.raw_filters(config)
+            .into_iter()
+            .flatten()
+            .map(|(key, value)| (key.clone(), booleans(value.clone())))
+            .collect()
+    }
+
+    pub(crate) fn raw_filters(&self, config: &Config) -> Option<&Map<String, Value>> {
+        match &config.parameters.filter {
+            Some(name) => self.data.get(name)?.as_object(),
+            None => Some(&self.data),
+        }
     }
 
     /// Read sort names in request order, retaining descending `-` prefixes.

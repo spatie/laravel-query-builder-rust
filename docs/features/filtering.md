@@ -17,7 +17,7 @@ let request = QueryBuilderRequest::from_query("filter[name]=John&filter[score]=>
 let users = QueryBuilder::new(User::query(), request)
     .allowed_filters([
         AllowedFilter::partial("name", User::name),
-        AllowedFilter::operator("score", FilterOperator::Dynamic),
+        AllowedFilter::operator("score", FilterOperator::Dynamic).parse_strings_as::<i64>(),
     ])
     .get().await?;
 # assert_eq!(users[0].id, 1);
@@ -31,6 +31,7 @@ let users = QueryBuilder::new(User::query(), request)
 
 - `partial(name, column)`, `begins_with(name, column)` and `ends_with(name, column)` take a native `Column<Model, String>`. Laravel's `contains`, `starts_with` and `ends_with` supply literal `%`, `_` and backslash handling. Case sensitivity follows Laravel's database behavior; SQLite ignores ASCII case only.
 - `exact(name)` uses equality for scalar values and OR for lists. `.internal_name("users.name")` maps the public exact/operator name to a native SQL column. Text filters already name their typed column, so no internal-name override is needed for them.
+- For numeric URL filters, declare the binding type, for example `AllowedFilter::exact("id").parse_strings_as::<i64>()`. PostgreSQL requires this for comparisons against numeric columns. Use it on numeric JSON paths in SQLite as well. Each string operand must parse as the declared type or the builder returns `Error::InvalidFilterOperand`. The default preserves strings such as product codes with leading zeros.
 - `operator(name, operator)` accepts `Equal`, `NotEqual`, `LessThan`, `GreaterThan`, `LessThanOrEqual`, `GreaterThanOrEqual`, or `Dynamic`. Dynamic strings recognize `<=`, `>=`, `<>`, `<`, `>`, `=`. Operator lists combine with AND; `.or_values()` uses OR. Ordered null comparisons are errors.
 
 - `.default(value)` applies only when the filter is absent. `.unset_default()` removes it without changing explicit request handling or nullability.
