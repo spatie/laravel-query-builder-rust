@@ -62,7 +62,13 @@ impl QueryBuilderRequest {
                     return Err(Error::ParameterNestingTooDeep);
                 }
             }
-            insert(&mut value, &parts, Value::String(item.into_owned()))?;
+            // The query root is always a map of parameter names. Numeric indexes
+            // and append syntax apply only to components inside brackets.
+            insert(
+                &mut value[parts[0]],
+                &parts[1..],
+                Value::String(item.into_owned()),
+            )?;
         }
         // URL values are strings. Any nulls here are slots reserved by insert()
         // for indexes that might still arrive later in the query string.

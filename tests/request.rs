@@ -77,6 +77,23 @@ fn empty_delimiters_preserve_literals_and_missing_values_stay_empty() {
 }
 
 #[test]
+fn numeric_root_names_preserve_sibling_parameters_in_every_order() {
+    for raw in [
+        "0=x&filter[name]=Jane&sort=name",
+        "filter[name]=Jane&0=x&sort=name",
+        "filter[name]=Jane&sort=name&0=x",
+    ] {
+        let request = QueryBuilderRequest::from_query(raw).unwrap();
+        assert_eq!(request.data()["0"], "x");
+        assert_eq!(request.filters(&Config::default())["name"], "Jane");
+        assert_eq!(request.sorts(&Config::default()), ["name"]);
+    }
+    let request = QueryBuilderRequest::from_query("01[2]=x&0=last&0=updated").unwrap();
+    assert_eq!(request.data()["0"], "updated");
+    assert!(request.data()["01"].is_array());
+}
+
+#[test]
 fn malformed_requests_return_typed_errors() {
     assert!(matches!(
         QueryBuilderRequest::from_query("filter[x"),
