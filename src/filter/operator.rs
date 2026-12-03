@@ -1,4 +1,4 @@
-use super::value::expression;
+use super::value::{ParseString, expression};
 use crate::{Error, Result, Value, col};
 use laravel::db::Condition;
 
@@ -22,13 +22,18 @@ pub enum FilterOperator {
 }
 
 impl FilterOperator {
-    pub(super) fn condition(self, column: &str, value: Value) -> Result<Condition> {
+    pub(super) fn condition(
+        self,
+        column: &str,
+        value: Value,
+        parse_string: Option<ParseString>,
+    ) -> Result<Condition> {
         let (operator, value) = self.resolve(value)?;
         if value.is_null() && !matches!(operator, Self::Equal | Self::NotEqual) {
             return Err(Error::OrderedNullComparison);
         }
         let column = col(column);
-        let value = expression(value)?;
+        let value = expression(value, parse_string)?;
         Ok(match operator {
             Self::Equal => column.eq(value),
             Self::NotEqual => column.ne(value),

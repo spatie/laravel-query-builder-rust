@@ -118,13 +118,16 @@ impl<M: 'static> QueryBuilder<M> {
     /// # Errors
     /// Returns errors for unknown names, invalid filter values or failed callbacks.
     pub fn build(&self) -> Result<Builder<M>> {
-        let filters = self.request.filters(&self.config);
+        let filters = self.request.raw_filters(&self.config);
         let requested_sorts = self.request.sorts(&self.config);
         let includes = self.request.includes(&self.config);
         let fields = self.request.fields(&self.config);
         validate(
             "filters",
-            filters.keys().map(String::as_str),
+            filters
+                .into_iter()
+                .flat_map(|filters| filters.keys())
+                .map(String::as_str),
             self.filters.iter().map(|f| f.name.as_str()),
             self.config.disable_invalid_filter_query_exception,
         )?;
@@ -156,9 +159,11 @@ impl<M: 'static> QueryBuilder<M> {
 
         let mut query = self.subject.clone();
         for filter in &self.filters {
-            if let Some(value) = filters.get(&filter.name).or(filter.default.as_ref()) {
-                query = filter.apply(query, value, &self.config)?;
-            }
+            query = filter.apply(
+                query,
+                filters.and_then(|filters| filters.get(&filter.name)),
+                &self.config,
+            )?;
         }
         if !sorts.is_empty() {
             query = query.unordered();

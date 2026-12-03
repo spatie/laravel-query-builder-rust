@@ -171,3 +171,40 @@ async fn grouped_search_preserves_and_or_boundaries_and_application_constraints(
         .unwrap();
     assert!(users.is_empty());
 }
+
+#[laravel::test(app = common::app)]
+async fn numeric_url_operands_bind_with_the_declared_type() {
+    let exact = query("filter[id]=01,2&sort=id")
+        .allowed_filters([AllowedFilter::exact("id").parse_strings_as::<i64>()])
+        .allowed_sorts(["id"]);
+    let sql = exact.build().unwrap().to_sql().unwrap();
+    assert_eq!(sql.bindings(), &[1_i64.into(), 2_i64.into()]);
+    assert_eq!(ids(&exact.get().await.unwrap()), [1, 2]);
+
+    let range = query("filter[score]=>=40,<80").allowed_filters([AllowedFilter::operator(
+        "score",
+        FilterOperator::Dynamic,
+    )
+    .parse_strings_as::<i64>()]);
+    assert_eq!(
+        range.build().unwrap().to_sql().unwrap().bindings(),
+        &[40_i64.into(), 80_i64.into()]
+    );
+    assert_eq!(range.count().await.unwrap(), 2);
+    let code = query("filter[name]=0042").allowed_filters([AllowedFilter::exact("name")]);
+    assert_eq!(
+        code.build().unwrap().to_sql().unwrap().bindings(),
+        &["0042".into()]
+    );
+    let untyped = query("filter[active]=true")
+        .allowed_filters([AllowedFilter::exact("active").delimiter("e")]);
+    assert_eq!(untyped.count().await.unwrap(), 4);
+    for invalid in ["unknown", "true", "1,false"] {
+        assert!(matches!(
+            query(&format!("filter[id]={invalid}"))
+                .allowed_filters([AllowedFilter::exact("id").parse_strings_as::<i64>()])
+                .build(),
+            Err(Error::InvalidFilterOperand("i64"))
+        ));
+    }
+}
