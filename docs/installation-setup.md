@@ -7,7 +7,7 @@ Install version 0.1.0 from crates.io.
 
 ```toml
 [dependencies]
-laravel = { package = "laravel-rust", version = "=0.1.0", default-features = false, features = ["database-sqlite"] }
+laravel = { package = "laravel-rust", version = ">=0.1.0, <1.0", default-features = false, features = ["database-sqlite"] }
 spatie-laravel-query-builder = "0.1.0"
 ```
 
