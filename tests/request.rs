@@ -49,6 +49,18 @@ fn request_supports_body_arrays_booleans_nested_fields_and_parameter_names() {
 }
 
 #[test]
+fn sparse_url_arrays_preserve_index_order_last_writes_and_appends() {
+    let request = QueryBuilderRequest::from_query(
+        "filter[x][3][2]=late&filter[x][1]=first&filter[x][3][2]=last&filter[x][]=tail",
+    )
+    .unwrap();
+    assert_eq!(
+        request.data()["filter"]["x"],
+        json!(["first", ["last"], "tail"])
+    );
+}
+
+#[test]
 fn empty_delimiters_preserve_literals_and_missing_values_stay_empty() {
     let config = Config {
         delimiter: String::new(),

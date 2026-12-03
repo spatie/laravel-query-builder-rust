@@ -33,6 +33,7 @@ impl QueryBuilderRequest {
     ///
     /// A leading `?` is optional. Duplicate keys keep the last value. Parameters
     /// may have at most 32 path components and array indexes up to 10,000.
+    /// Explicit array indexes determine order. Omitted positions add no values.
     ///
     /// # Errors
     /// Returns an error for malformed brackets, excessive nesting or invalid array indexes.
@@ -63,6 +64,9 @@ impl QueryBuilderRequest {
             }
             insert(&mut value, &parts, Value::String(item.into_owned()))?;
         }
+        // URL values are strings. Any nulls here are slots reserved by insert()
+        // for indexes that might still arrive later in the query string.
+        remove_index_gaps(&mut value);
         Self::new(value)
     }
 
@@ -192,6 +196,17 @@ fn insert(target: &mut Value, parts: &[&str], value: Value) -> Result<()> {
         &parts[1..],
         value,
     )
+}
+
+fn remove_index_gaps(value: &mut Value) {
+    match value {
+        Value::Array(items) => {
+            items.retain(|item| !item.is_null());
+            items.iter_mut().for_each(remove_index_gaps);
+        }
+        Value::Object(entries) => entries.values_mut().for_each(remove_index_gaps),
+        _ => {}
+    }
 }
 
 pub(crate) fn scalar(value: &Value) -> Option<Cow<'_, str>> {

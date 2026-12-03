@@ -15,5 +15,5 @@ let config = Config { delimiter: "|".into(), ..Config::default() };
 
 - `filter[name]=John|Jane` then supplies two filter values, while literal commas remain part of each value.
 - Use an empty delimiter to disable splitting, or set `filter_value_splitting_enabled` to `false` to disable it for filters only.
-- Explicit request arrays are still lists.
+- Explicit request arrays are still lists. In URL lists, numeric indexes determine order and missing indexes contribute no values. For example, `filter[nickname][1]=JJ` supplies just `JJ`, including for nullable filters.
 - Encode literal `+` as `%2B` in URL query strings.
