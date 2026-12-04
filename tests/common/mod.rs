@@ -35,7 +35,7 @@ pub struct Comment {
 }
 
 pub fn migrations() -> db::Migrations {
-    db::migrations!("tests/migrations")
+    laravel_rust_database_macros::migrations!("tests/migrations")
 }
 
 pub fn app() -> Application {

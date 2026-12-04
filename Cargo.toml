@@ -25,6 +25,7 @@ spatie-laravel-package-tools = ">=0.1.0, <1.0"
 
 [dev-dependencies]
 laravel = { package = "laravel-rust", version = ">=0.1.0, <1.0", default-features = false, features = ["database-sqlite"] }
+laravel-rust-database-macros = "0.1"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 proptest = "1"
 
