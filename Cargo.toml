@@ -15,6 +15,9 @@ categories = ["database"]
 [lib]
 name = "spatie_query_builder"
 
+[package.metadata.docs.rs]
+features = ["laravel/database-sqlite"]
+
 [dependencies]
 laravel = { package = "laravel-rust", version = ">=0.1.0, <1.0", default-features = false, features = ["database"] }
 serde = { version = "1", features = ["derive"] }
@@ -25,7 +28,6 @@ spatie-laravel-package-tools = ">=0.1.0, <1.0"
 
 [dev-dependencies]
 laravel = { package = "laravel-rust", version = ">=0.1.0, <1.0", default-features = false, features = ["database-sqlite"] }
-laravel-rust-database-macros = "0.1"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 proptest = "1"
 
