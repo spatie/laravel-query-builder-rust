@@ -4,6 +4,9 @@ use laravel::{
 };
 use spatie_query_builder::*;
 
+#[path = "../migrations/2026_11_30_000000_create_tables.rs"]
+mod tables_migration;
+
 #[model]
 pub struct User {
     pub id: i64,
@@ -35,7 +38,7 @@ pub struct Comment {
 }
 
 pub fn migrations() -> db::Migrations {
-    spatie_package_tools::migrations!("tests/migrations")
+    tables_migration::migrations()
 }
 
 pub fn app() -> Application {

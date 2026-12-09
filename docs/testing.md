@@ -18,7 +18,7 @@ cargo +1.99.0 test --locked --doc
 - `tests/common/mod.rs` boots a Laravel application with `refresh_database`, native model creation through `create!` and migrations from `tests/migrations`.
 - Each application uses an isolated in-memory SQLite database. HTTP tests use Laravel's request dispatcher, router and middleware without opening a socket. No database adapter or framework fake is used.
 
-The fixture uses the package's current directory (`for_testing("./")`) as its application base. Laravel Rust 0.3 uses its native SQLite driver for the isolated test databases.
+The fixture uses the package's current directory (`for_testing("./")`) as its application base. Keep the trailing forward slash: Laravel 0.1.0 rebases SQLx's generated in-memory filename against this base, and Windows drive prefixes or backslash separators make SQLx 0.9.1 panic while serializing its connection URL. The relative forward-slash base avoids that upstream issue without replacing SQLite, skipping Windows tests or patching the framework.
 
 - Query tests cover URL/body isolation, allowlists, literal wildcard and SQL-shaped input, bound filter values, aliases, custom callbacks and native subject constraints.
 - Filter tests compare fixed and dynamic operators on both sides of a boundary, assert typed validation errors and exercise recursive ignored values and grouped conditions.
