@@ -3,12 +3,12 @@ title: Installation & setup
 weight: 4
 ---
 
-Install version 0.1.0 from crates.io.
+Install version 0.1.3 from crates.io.
 
 ```toml
 [dependencies]
-laravel = { package = "laravel-rust", version = ">=0.1.0, <1.0", default-features = false, features = ["database-sqlite"] }
-spatie-laravel-query-builder = "0.1.0"
+laravel = { package = "laravel-rust", version = ">=0.3.0, <1.0", default-features = false, features = ["database-sqlite"] }
+spatie-laravel-query-builder = "0.1.3"
 ```
 
 - Cargo downloads Laravel and package-tools from crates.io.
