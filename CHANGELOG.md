@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3
+
+- Run native migrations and the query suite on Laravel Rust 0.3 with package-tools 0.1.8.
+- Select SQLite for docs.rs builds without changing consumer driver defaults.
+- Refresh locked dependencies to remove yanked versions.
+
 ## 0.1.2 - 2026-12-07
 
 - Require serde_json 1.0.157 or later to address RUSTSEC-2026-0649 and RUSTSEC-2026-0650.
