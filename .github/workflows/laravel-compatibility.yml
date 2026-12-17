@@ -1,6 +1,9 @@
 name: Laravel compatibility
 
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 
 permissions:
   contents: read
@@ -28,6 +31,8 @@ jobs:
             package-tools: '0.1.7'
           - laravel: '0.3.0'
             package-tools: '0.1.8'
+          - laravel: '0.4.0'
+            package-tools: '0.1.9'
           - laravel: latest
             package-tools: latest
     steps:
