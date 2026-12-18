@@ -3,15 +3,15 @@ title: Installation & setup
 weight: 4
 ---
 
-Install version 0.1.2 from crates.io.
+Install version 0.1.3 from crates.io.
 
 ```toml
 [dependencies]
-laravel = { package = "laravel-rust", version = ">=0.1.0, <1.0", default-features = false, features = ["database-sqlite"] }
-spatie-laravel-query-builder = "0.1.2"
+laravel = { package = "laravel-rust", version = ">=0.3.0, <1.0", default-features = false, features = ["database-sqlite"] }
+spatie-laravel-query-builder = "0.1.3"
 ```
 
-- Cargo downloads Laravel and package-tools from crates.io.
+- Cargo downloads Laravel `>=0.3.0, <1.0` and Package Tools `>=0.1.10, <1.0` from crates.io.
 - Configure the application's database connection and migrations normally.
 - Execute queries inside a Laravel HTTP request, command or `Application::scope`.
 
@@ -34,6 +34,8 @@ let config = Config {
 - The three `disable_invalid_*_query_exception` flags ignore unknown filters, sorts or includes without granting access to them. Fields always require an exact allowlist.
 
 ## Typed application configuration
+
+`service_provider()` returns `spatie_package_tools::Package<spatie_query_builder::Config>`. The package-owned marker keeps this provider distinct from other nested package providers.
 
 Register the package-tools provider when multiple handlers share environment-backed settings:
 

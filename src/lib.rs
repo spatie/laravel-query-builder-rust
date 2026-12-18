@@ -26,8 +26,8 @@ pub type Result<T> = std::result::Result<T, Error>;
 /// Add this provider with `Application::configure().with_providers(...)`.
 /// Application configuration runs afterward and can override these defaults.
 /// Queries still receive their configuration explicitly through [`QueryBuilder::config`].
-pub fn service_provider() -> spatie_package_tools::Package {
-    spatie_package_tools::Package::new("query-builder").config(|config, env| {
+pub fn service_provider() -> spatie_package_tools::Package<Config> {
+    spatie_package_tools::Package::<Config>::new("query-builder").config(|config, env| {
         config.set(Config::from_env(env));
     })
 }
